@@ -1,6 +1,5 @@
 node_modules/
 .env
-.env.template
 
 # Documentación HTML generada por JSDoc (pnpm docs:build)
 /docs/
