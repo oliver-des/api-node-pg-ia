@@ -113,38 +113,3 @@ El contrato OpenAPI **no** se genera a partir del código, así que hay que mant
 | `pnpm start` | Servidor en modo normal |
 | `pnpm docs:lint` | Valida `src/docs/openapi.yaml` |
 | `pnpm docs:build` | Genera la documentación HTML con JSDoc en `docs/` |
-
-## Despliegue (Supabase + Render)
-
-### Base de datos en Supabase
-
-1. Crear un proyecto en Supabase y guardar la contraseña de la base de datos.
-2. En **Project Settings → Database → Connection string**, elegir **Connection pooling** y el modo **Session (puerto 5432)**.
-3. Ejecutar [`db/schema.sql`](db/schema.sql) en el **SQL Editor**.
-4. Copiar la URI del pooler para usarla como `DATABASE_URL`.
-
-### Backend en Render
-
-- Runtime: Node
-- Build: `corepack enable && corepack prepare pnpm@12.21.0 --activate && pnpm install --frozen-lockfile --prod`
-- Start: `pnpm start`
-- Health check: `/health`
-
-Variables de entorno en Render:
-
-| Variable | Valor |
-| --- | --- |
-| `DATABASE_URL` | URI del pooler de Supabase |
-| `NODE_ENV` | `production` |
-| `CORS_ORIGINS` | Dominios públicos separados por comas |
-| `PG_POOL_MAX` | `10` (opcional) |
-
-No definas `PORT`: Render la inyecta automáticamente.
-
-Cuando el frontend esté desplegado, añade su dominio a `CORS_ORIGINS`:
-
-```env
-CORS_ORIGINS=https://mi-frontend.vercel.app,https://mi-api.onrender.com
-```
-
-Consulta el endpoint de salud con `GET /health`.

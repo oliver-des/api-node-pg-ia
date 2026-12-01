@@ -66,13 +66,6 @@ app.use("/api/v1/servicios", routerServicios);
 app.use("/api/v1/productos", routerProductos);
 
 
-//-----------------------------HEALTH CHECK-----------------------------
-// Endpoint para el health check de Render.
-app.get('/health', (req, res) => {
-  res.status(200).json({ ok: true, msg: 'Servicio activo.' });
-});
-
-
 //-----------------------------DOCUMENTACIÓN-----------------------------
 // Contrato OpenAPI en crudo (útil para clientes y generadores de código).
 app.get('/api-docs.json', (req, res) => res.json(spec));
