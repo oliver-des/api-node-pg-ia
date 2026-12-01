@@ -1,0 +1,9 @@
+# Redocly revisa openapi.yaml y avisa si la documentación de la API tiene errores.
+
+extends:
+  - recommended
+
+rules:
+  # La API no tiene capa de validación de entrada: no devuelve 4xx en POST/PUT/DELETE,
+  # así que documentar un 400 sería describir un comportamiento que no existe.
+  operation-4xx-response: off

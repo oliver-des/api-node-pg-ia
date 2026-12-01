@@ -1,0 +1,331 @@
+{
+  "info": {
+    "_postman_id": "9f3c1a2e-4b7d-4c8e-9a1f-2d6b5e8c7a10",
+    "name": "API Node + PostgreSQL",
+    "description": "Colección para la API Node + PostgreSQL.\n\n- Base URL: `{{baseUrl}}` (por defecto http://localhost:3001)\n- Prefijo de API: `/api/v1`\n- Autenticación: ninguna (la API no la implementa)\n- La variable de ruta `id` se edita a mano; por defecto vale 1.\n\nNotas de comportamiento:\n- Los listados devuelven 404 cuando no hay registros.\n- DELETE devuelve 200 si el id existía y 404 si no.\n- PUT responde 201 según la implementación actual.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Servicios",
+      "item": [
+        {
+          "name": "Listar servicios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios"
+              ]
+            },
+            "description": "Devuelve todos los registros de la tabla `servicios`.\n\nRespuestas:\n- 200: lista de servicios en `data`\n- 404: no hay servicios registrados\n- 500: error del servidor o de la base de datos"
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener servicio por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del servicio"
+                }
+              ]
+            },
+            "description": "Busca un servicio por su `id` (entero).\n\nRespuestas:\n- 200: servicio en `data`\n- 404: no existe ningún servicio con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear servicio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicio\": \"Consultoría\",\n  \"descripcion\": \"Asesoría técnica especializada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios"
+              ]
+            },
+            "description": "Crea un servicio. `servicio` es obligatorio; `descripcion` es opcional y se guarda como NULL si se omite.\n\nRespuestas:\n- 201: servicio creado\n- 500: error (por ejemplo, falta `servicio` o falla la base de datos; no hay validación de entrada)"
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar servicio",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicio\": \"Consultoría avanzada\",\n  \"descripcion\": \"Asesoría técnica y auditoría\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del servicio a modificar"
+                }
+              ]
+            },
+            "description": "Actualiza los campos indicados. Los campos omitidos conservan su valor actual (`COALESCE`). Responde 201 según la implementación.\n\nRespuestas:\n- 201: servicio modificado\n- 404: no existe ningún servicio con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar servicio",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del servicio a eliminar"
+                }
+              ]
+            },
+            "description": "Elimina el servicio indicado.\n\nRespuestas:\n- 200: servicio eliminado\n- 404: no existe ningún servicio con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Listar productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos"
+              ]
+            },
+            "description": "Devuelve todos los registros de la tabla `productos`.\n\nRespuestas:\n- 200: lista de productos en `data`\n- 404: no hay productos registrados\n- 500: error del servidor o de la base de datos"
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener producto por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del producto"
+                }
+              ]
+            },
+            "description": "Busca un producto por su `id` (entero).\n\nRespuestas:\n- 200: producto en `data`\n- 404: no existe ningún producto con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear producto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto\": \"Portátil\",\n  \"descripcion\": \"16 GB de RAM y 512 GB SSD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos"
+              ]
+            },
+            "description": "Crea un producto. `producto` es obligatorio; si `descripcion` se omite, se guarda \"Sin descripcion.\".\n\nRespuestas:\n- 201: producto creado\n- 500: error (por ejemplo, falta `producto` o falla la base de datos; no hay validación de entrada)"
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar producto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto\": \"Portátil Pro\",\n  \"descripcion\": \"32 GB de RAM y 1 TB SSD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del producto a modificar"
+                }
+              ]
+            },
+            "description": "Actualiza los campos indicados. Los campos omitidos conservan su valor actual (`COALESCE`). Responde 201 según la implementación.\n\nRespuestas:\n- 201: producto modificado\n- 404: no existe ningún producto con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar producto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID entero del producto a eliminar"
+                }
+              ]
+            },
+            "description": "Elimina el producto indicado.\n\nRespuestas:\n- 200: producto eliminado\n- 404: no existe ningún producto con ese id\n- 500: error del servidor"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

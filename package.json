@@ -6,7 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/app.js",
-    "dev": "nodemon src/app.js"
+    "dev": "nodemon src/app.js",
+    "docs:lint": "redocly lint src/docs/openapi.yaml",
+    "docs:build": "jsdoc -c .jsdoc.json"
   },
   "keywords": [],
   "author": "",
@@ -20,11 +22,25 @@
   },
   "packageManager": "pnpm@12.21.0",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "@scarf/scarf"
+    ]
+  },
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.86.0",
+    "jsdoc": "^4.0.5"
   }
 }

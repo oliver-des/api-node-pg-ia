@@ -2,7 +2,15 @@
 import ProductoModel from "../models/productoModels.js";
 
 //----------------------------- CONTROLLERS PRODUCTOS -----------------------------
-//Controlador para recibir productos.
+
+/**
+ * Obtiene todos los productos de la base de datos.
+ * @async
+ * @function recibirProductos
+ * @param {Object} req
+ * @param {Object} res
+ * @returns {Promise<void>} Responde 200 con la lista, 404 si está vacía o 500 si falla la consulta.
+ */
 export const recibirProductos = async (req, res) => {
 
   try {
@@ -36,7 +44,14 @@ export const recibirProductos = async (req, res) => {
 
 
 
-//Controlador para recibir un producto por su ID.
+/**
+ * Obtiene un producto por su identificador.
+ * @async
+ * @function recibirProductoPorId
+ * @param {Object} req - `req.params.id` es el id del producto.
+ * @param {Object} res
+ * @returns {Promise<void>} Responde 200 con el producto, 404 si no existe o 500 si falla la consulta.
+ */
 export const recibirProductoPorId = async (req, res) => {
 
   try {
@@ -72,7 +87,15 @@ export const recibirProductoPorId = async (req, res) => {
 };
 
 
-//Controlador para modificar un producto por su ID.
+/**
+ * Modifica un producto por su identificador.
+ * Los campos omitidos en el body conservan su valor actual.
+ * @async
+ * @function modificarProductoById
+ * @param {Object} req - Body `{ producto?: string, descripcion?: string }`.
+ * @param {Object} res
+ * @returns {Promise<void>} Responde 201 con el producto actualizado, 404 si no existe o 500 si falla.
+ */
 export const modificarProductoById = async (req, res) => {
 
   try {
@@ -109,7 +132,14 @@ export const modificarProductoById = async (req, res) => {
 };
 
 
-//Controlador para eliminar un producto por su ID.
+/**
+ * Elimina un producto por su identificador.
+ * @async
+ * @function eliminarProductoByID
+ * @param {Object} req - `req.params.id` es el id del producto.
+ * @param {Object} res
+ * @returns {Promise<void>} Responde 200 si existía, 404 si no existe o 500 si falla la operación.
+ */
 export const eliminarProductoByID = async (req, res) => {
 
   try {
@@ -118,7 +148,15 @@ export const eliminarProductoByID = async (req, res) => {
     const id = req.params.id
 
     //Almacenamos en variable data el resultado de la funcion.
-    const data = ProductoModel.deleteAProductById(id)
+    const data = await ProductoModel.deleteAProductById(id)
+
+    //Si no se devolvió ninguna fila, el id no existía.
+    if (!data) {
+      return res.status(404).json({
+        ok: false,
+        msg: 'No se encontró ningún producto con ese id.'
+      })
+    }
 
     res.status(200/*204*/).json({
       ok: true,
@@ -134,7 +172,15 @@ export const eliminarProductoByID = async (req, res) => {
 };
 
 
-//Controlador para crear un producto nuevo.
+/**
+ * Crea un producto nuevo.
+ * Si no se envía `descripcion`, se guarda "Sin descripcion.".
+ * @async
+ * @function crearProducto
+ * @param {Object} req - Body `{ producto: string, descripcion?: string }`.
+ * @param {Object} res
+ * @returns {Promise<void>} Responde 201 con el producto creado o 500 si falla la inserción.
+ */
 export const crearProducto = async (req, res) => {
 
   try {

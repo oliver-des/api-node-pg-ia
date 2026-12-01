@@ -17,7 +17,8 @@ export const serviciosQueries = {
                             RETURNING *`,
 
     eliminarServicioByID: `DELETE FROM servicios
-                            WHERE id = $1`
+                            WHERE id = $1
+                            RETURNING *`
 }
 
 // -------------------------- CONSULTAS PRODUCTOS --------------------------
@@ -39,5 +40,6 @@ export const productosQueries = {
                             RETURNING *`,
 
     eliminarProductoByID: `DELETE FROM productos
-                            WHERE id = $1`
+                            WHERE id = $1
+                            RETURNING *`
 }

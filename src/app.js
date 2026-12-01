@@ -3,20 +3,33 @@ import helmet from "helmet"
 import cors from "cors"
 import 'dotenv/config'
 
+import swaggerUi from 'swagger-ui-express'
+import { spec, swaggerUiOptions } from './docs/swagger.js'
+
 import routerServicios  from './routes/serviciosRoutes.js'
 import routerProductos from "./routes/productosRoutes.js"
 
 const app = express()
-// Añadimos capa de seguridad extra, con las opciones predefinidas por helmet
-app.use(helmet())
+// Añadimos capa de seguridad extra con helmet. Se mantienen las directivas
+// por defecto y solo se relajan las necesarias para servir Swagger UI:
+// - style-src 'unsafe-inline': el HTML de la UI incluye un bloque <style>.
+// - img-src data:: la hoja de estilos usa imágenes embebidas como data URI.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      "style-src": ["'self'", "'unsafe-inline'"],
+      "img-src": ["'self'", "data:"]
+    }
+  }
+}))
 
 const port = process.env.PORT || 3000
 
 
 //-----------------------------CORS-----------------------------
 // Lista de orígenes permitidos, separados por comas en la variable CORS_ORIGINS.
-// Si no se define, solo se permite el frontend local de Vite.
-const origenesPermitidos = (process.env.CORS_ORIGINS ?? "http://localhost:5173")
+// Si no se define, se permiten el frontend local de Vite y el propio servidor.
+const origenesPermitidos = (process.env.CORS_ORIGINS ?? "http://localhost:5173,http://localhost:3001,http://localhost:9999")
   .split(",")
   .map((origen) => origen.trim())
   .filter(Boolean)
@@ -51,6 +64,21 @@ app.use("/api/v1/servicios", routerServicios);
 
 //RUTAS PRODUCTOS.
 app.use("/api/v1/productos", routerProductos);
+
+
+//-----------------------------HEALTH CHECK-----------------------------
+// Endpoint para el health check de Render.
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true, msg: 'Servicio activo.' });
+});
+
+
+//-----------------------------DOCUMENTACIÓN-----------------------------
+// Contrato OpenAPI en crudo (útil para clientes y generadores de código).
+app.get('/api-docs.json', (req, res) => res.json(spec));
+
+// Interfaz interactiva de Swagger UI.
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(spec, swaggerUiOptions));
 
 
 

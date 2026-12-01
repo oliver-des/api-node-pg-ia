@@ -1,0 +1,475 @@
+openapi: 3.0.3
+
+info:
+  title: API Node + PostgreSQL
+  version: 1.0.0
+  license:
+    name: ISC
+    url: https://opensource.org/license/isc-license-txt
+  description: |
+    API REST construida con **Express 5** y **PostgreSQL** para la gestión de
+    **servicios** y **productos**.
+
+    ## Convenciones
+    - Todas las rutas cuelgan de `/api/v1`.
+    - Los identificadores (`id`) son enteros.
+    - Las respuestas de éxito usan el sobre `{ ok, msg, data }`.
+    - Las respuestas de error usan `{ ok: false, msg, error? }`.
+    - La API no implementa autenticación. El acceso está limitado por CORS
+      mediante la variable de entorno `CORS_ORIGINS`.
+
+    ## Notas de comportamiento
+    - Los listados devuelven `404` cuando la colección está vacía.
+    - `POST` y `PUT` responden `201 Created`.
+    - `DELETE` responde `200` si el registro existía y `404` si el `id` no existe.
+    - No hay validación de entrada: un body inválido puede acabar en un `500`
+      devuelto por PostgreSQL.
+
+servers:
+  - url: /api/v1
+    description: Servidor actual (URL relativa al host que sirve la API)
+
+# La API no implementa autenticación; se declara explícitamente sin esquemas.
+security: []
+
+tags:
+  - name: Servicios
+    description: Operaciones CRUD sobre la tabla `servicios`.
+  - name: Productos
+    description: Operaciones CRUD sobre la tabla `productos`.
+
+paths:
+  /servicios:
+    get:
+      tags:
+        - Servicios
+      summary: Lista todos los servicios
+      description: Devuelve todos los registros de la tabla `servicios`.
+      operationId: listarServicios
+      responses:
+        '200':
+          description: Lista de servicios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaServicios'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    post:
+      tags:
+        - Servicios
+      summary: Crea un servicio
+      description: |
+        Inserta un nuevo servicio. `servicio` es obligatorio; si `descripcion`
+        se omite, se guarda como `NULL`.
+      operationId: crearServicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioInput'
+      responses:
+        '201':
+          description: Servicio creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaServicio'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /servicios/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+        - Servicios
+      summary: Obtiene un servicio por ID
+      operationId: obtenerServicio
+      responses:
+        '200':
+          description: Servicio encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaServicio'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    put:
+      tags:
+        - Servicios
+      summary: Modifica un servicio por ID
+      description: |
+        Actualiza los campos indicados. Los campos omitidos conservan su valor
+        actual (`COALESCE` en SQL). Responde `201` según la implementación.
+      operationId: actualizarServicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioUpdate'
+      responses:
+        '201':
+          description: Servicio modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaServicio'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    delete:
+      tags:
+        - Servicios
+      summary: Elimina un servicio por ID
+      description: |
+        Elimina el servicio indicado. Devuelve `200` si el registro existía y
+        `404` si el `id` no existe.
+      operationId: eliminarServicio
+      responses:
+        '200':
+          description: Servicio eliminado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaMensaje'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /productos:
+    get:
+      tags:
+        - Productos
+      summary: Lista todos los productos
+      description: Devuelve todos los registros de la tabla `productos`.
+      operationId: listarProductos
+      responses:
+        '200':
+          description: Lista de productos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaProductos'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    post:
+      tags:
+        - Productos
+      summary: Crea un producto
+      description: |
+        Inserta un nuevo producto. `producto` es obligatorio; si `descripcion`
+        se omite, se guarda `"Sin descripcion."`.
+      operationId: crearProducto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoInput'
+      responses:
+        '201':
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaProducto'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /productos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+        - Productos
+      summary: Obtiene un producto por ID
+      operationId: obtenerProducto
+      responses:
+        '200':
+          description: Producto encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaProducto'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    put:
+      tags:
+        - Productos
+      summary: Modifica un producto por ID
+      description: |
+        Actualiza los campos indicados. Los campos omitidos conservan su valor
+        actual (`COALESCE` en SQL). Responde `201` según la implementación.
+      operationId: actualizarProducto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoUpdate'
+      responses:
+        '201':
+          description: Producto modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaProducto'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    delete:
+      tags:
+        - Productos
+      summary: Elimina un producto por ID
+      description: |
+        Elimina el producto indicado. Devuelve `200` si el registro existía y
+        `404` si el `id` no existe.
+      operationId: eliminarProducto
+      responses:
+        '200':
+          description: Producto eliminado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaMensaje'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+components:
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: Identificador entero del recurso.
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    Servicio:
+      type: object
+      required:
+        - id
+        - servicio
+      properties:
+        id:
+          type: integer
+          description: Identificador del servicio.
+          example: 1
+        servicio:
+          type: string
+          description: Nombre del servicio.
+          example: Consultoría
+        descripcion:
+          type: string
+          nullable: true
+          description: Descripción del servicio.
+          example: Asesoría técnica especializada
+
+    Producto:
+      type: object
+      required:
+        - id
+        - producto
+      properties:
+        id:
+          type: integer
+          description: Identificador del producto.
+          example: 1
+        producto:
+          type: string
+          description: Nombre del producto.
+          example: Portátil
+        descripcion:
+          type: string
+          nullable: true
+          description: Descripción del producto.
+          example: 16 GB de RAM y 512 GB SSD
+
+    ServicioInput:
+      type: object
+      required:
+        - servicio
+      properties:
+        servicio:
+          type: string
+          description: Nombre del servicio (obligatorio).
+          example: Consultoría
+        descripcion:
+          type: string
+          description: Descripción opcional del servicio.
+          example: Asesoría técnica especializada
+
+    ServicioUpdate:
+      type: object
+      description: Campos a modificar. Los omitidos conservan su valor actual.
+      properties:
+        servicio:
+          type: string
+          example: Consultoría avanzada
+        descripcion:
+          type: string
+          example: Asesoría técnica y auditoría
+
+    ProductoInput:
+      type: object
+      required:
+        - producto
+      properties:
+        producto:
+          type: string
+          description: Nombre del producto (obligatorio).
+          example: Portátil
+        descripcion:
+          type: string
+          description: |
+            Descripción opcional. Si se omite, se guarda `"Sin descripcion."`.
+          example: 16 GB de RAM y 512 GB SSD
+
+    ProductoUpdate:
+      type: object
+      description: Campos a modificar. Los omitidos conservan su valor actual.
+      properties:
+        producto:
+          type: string
+          example: Portátil Pro
+        descripcion:
+          type: string
+          example: 32 GB de RAM y 1 TB SSD
+
+    RespuestaServicios:
+      type: object
+      required:
+        - ok
+        - msg
+        - data
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Recibiendo servicios......
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    RespuestaServicio:
+      type: object
+      required:
+        - ok
+        - msg
+        - data
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Recibiendo un servicio por su ID......
+        data:
+          $ref: '#/components/schemas/Servicio'
+
+    RespuestaProductos:
+      type: object
+      required:
+        - ok
+        - msg
+        - data
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Recibiendo productos......
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    RespuestaProducto:
+      type: object
+      required:
+        - ok
+        - msg
+        - data
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Recibiendo un producto por su ID......
+        data:
+          $ref: '#/components/schemas/Producto'
+
+    RespuestaMensaje:
+      type: object
+      required:
+        - ok
+        - msg
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Servicio eliminado......
+
+    ErrorRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+      properties:
+        ok:
+          type: boolean
+          example: false
+        msg:
+          type: string
+          example: Error de servidor.
+        error:
+          type: string
+          description: Detalle del error (solo en algunos `500`).
+
+  responses:
+    NoEncontrado:
+      description: |
+        Recurso no encontrado. Se devuelve en listados vacíos, en búsquedas por
+        `id` sin resultados y al borrar un `id` inexistente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: No se encontró ningún recurso con ese id.
+    ErrorServidor:
+      description: Error interno del servidor o de la base de datos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: Error de servidor.
+            error: relation "servicios" does not exist
