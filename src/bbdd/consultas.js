@@ -1,0 +1,43 @@
+// -------------------------- CONSULTAS SERVICIOS --------------------------
+export const serviciosQueries = {
+
+    recibirServicios: `SELECT * FROM servicios`,
+
+    recibirServicioPorId: `SELECT * FROM servicios
+                            WHERE id = $1`,
+
+    crearServicio: `INSERT INTO servicios (servicio, descripcion)
+                    VALUES ($1, $2)
+                    RETURNING *`,
+
+    modificarServicioById: `UPDATE servicios
+                            SET servicio = COALESCE($1, servicio),
+                                descripcion = COALESCE($2, descripcion)
+                            WHERE id = $3
+                            RETURNING *`,
+
+    eliminarServicioByID: `DELETE FROM servicios
+                            WHERE id = $1`
+}
+
+// -------------------------- CONSULTAS PRODUCTOS --------------------------
+export const productosQueries = {
+
+    recibirProductos: `SELECT * FROM productos`,
+
+    recibirProductoPorId: `SELECT * FROM productos
+                            WHERE id = $1`,
+
+    crearProducto: `INSERT INTO productos (producto, descripcion)
+                    VALUES ($1, COALESCE($2, 'Sin descripción.'))
+                    RETURNING *`,
+
+    modificarProductoById: `UPDATE productos
+                            SET producto = COALESCE($1, producto),
+                                descripcion = COALESCE($2, descripcion)
+                            WHERE id = $3
+                            RETURNING *`,
+
+    eliminarProductoByID: `DELETE FROM productos
+                            WHERE id = $1`
+}
