@@ -27,28 +27,52 @@ const port = process.env.PORT || 3000
 
 
 //-----------------------------CORS-----------------------------
-// Lista de orígenes permitidos, separados por comas en la variable CORS_ORIGINS.
+// Lista blanca de orígenes exactos, separados por comas en CORS_ORIGINS.
 // Si no se define, se permiten el frontend local de Vite y el propio servidor.
-const origenesPermitidos = (process.env.CORS_ORIGINS ?? "http://localhost:5173,http://localhost:3001,http://localhost:9999")
+const origenesPermitidos = (process.env.CORS_ORIGINS ?? "http://localhost:5173,http://localhost:3001")
   .split(",")
-  .map((origen) => origen.trim())
+  .map((origen) => origen.trim().replace(/\/$/, "")) // normaliza: sin barra final
   .filter(Boolean)
+
+// En desarrollo se acepta cualquier http://localhost:PUERTO para no romper
+// el front si Vite cambia de puerto. En producción NO se aplica.
+const regexLocalDev = process.env.NODE_ENV === "production"
+  ? null
+  : /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
+
+// Opcional: patrón para previews del front desplegado (Vercel/Netlify por PR).
+const regexOrigen = process.env.CORS_ORIGIN_REGEX
+  ? new RegExp(process.env.CORS_ORIGIN_REGEX)
+  : null
+
+// Salvaguarda: con credenciales, un comodín anularía la lista blanca.
+if (origenesPermitidos.includes("*")) {
+  throw new Error("CORS_ORIGINS no puede contener '*' cuando credentials=true")
+}
+
+const origenPermitido = (origin) =>
+  origenesPermitidos.includes(origin) ||
+  (regexLocalDev?.test(origin) ?? false) ||
+  (regexOrigen?.test(origin) ?? false)
 
 // Middleware CORS. Debe ir antes de las rutas para responder también
 // a las peticiones preflight (OPTIONS) que envía el navegador.
-// Autenticación por token en la cabecera Authorization: sin cookies ni sesiones.
+// Autenticación con cookies/sesión => credentials: true y origen exacto.
 app.use(cors({
   origin: (origin, callback) => {
     // Peticiones sin cabecera Origin (curl, Postman, health checks) no son CORS.
     if (!origin) return callback(null, true)
     // Origen no permitido: no se envía la cabecera y el navegador bloquea la respuesta.
-    if (!origenesPermitidos.includes(origin)) {
+    if (!origenPermitido(origin)) {
       console.warn(`CORS: origen no permitido -> ${origin}`)
       return callback(null, false)
     }
     return callback(null, true)
   },
-  credentials: false
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204
 }))
 
 
