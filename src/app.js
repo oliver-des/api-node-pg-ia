@@ -8,6 +8,7 @@ import { spec, swaggerUiOptions } from './docs/swagger.js'
 
 import routerServicios  from './routes/serviciosRoutes.js'
 import routerProductos from "./routes/productosRoutes.js"
+import { routerAuth } from "./routes/authRoutes.js"
 
 const app = express()
 // Añadimos capa de seguridad extra con helmet. Se mantienen las directivas
@@ -88,6 +89,9 @@ app.use("/api/v1/servicios", routerServicios);
 
 //RUTAS PRODUCTOS.
 app.use("/api/v1/productos", routerProductos);
+
+//RUTAS AUTHENTICATION.
+app.use("/api/v1/auth", routerAuth)
 
 
 //-----------------------------DOCUMENTACIÓN-----------------------------

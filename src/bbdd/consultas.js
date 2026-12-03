@@ -43,3 +43,16 @@ export const productosQueries = {
                             WHERE id = $1
                             RETURNING *`
 }
+
+// -------------------------- CONSULTAS AUTH --------------------------
+export const authQueries = {
+    //Registrar usuario nuevo. Primero buscamos por email y si no existe lo creamos y lo guardamos en la bdd.
+    buscarUserPorEmail: `SELECT * FROM users
+                        WHERE email = $1`,
+                    
+    crearUser: `INSERT INTO users (name, email, password, role)
+                VALUES ($1, $2, $3, $4)
+                RETURNING id, name, email, role`
+
+    
+}
