@@ -32,7 +32,7 @@ export const createNewUser = async ({ name, email, password, role = 'user' }) =>
 
         //Ejecuta la consulta en PostgreSQL.
         const result = await pool.query(query, values);
-        
+
         return result.rows[0]
 
     } catch (error) {
@@ -40,4 +40,23 @@ export const createNewUser = async ({ name, email, password, role = 'user' }) =>
         throw error
     }
 
+}
+
+
+//Recibir todos los usuarios (perfiles)
+export const findAllUsers = async () => {
+    try {
+        // Obtener el texto SQL de la consulta/query.
+        const query = authQueries.recibirUsers
+
+        //Ejecuta la consulta en PostgreSQL.
+        const result = await pool.query(query)
+
+        // Devolvemos TODAS las filas, no solo la primera.
+        return result.rows
+
+    } catch (error) {
+        //mandamos el error al catch del controlador
+        throw error
+    }
 }

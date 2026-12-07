@@ -8,14 +8,20 @@ import {
 } from '../controllers/serviciosControllers.js';
 import { check, param } from 'express-validator'
 import { validateInputs } from '../middlewares/validateInputs.js';
+import { validateJWT } from '../middlewares/validateJWT.js';
+import { validateRole } from '../middlewares/validateRole.js';
 
 const routerServicios = express.Router();
 
 //GET ALL SERVICES urlBase/api/v1/servicios
-routerServicios.get('/', recibirServicios);
+routerServicios.get('/', validateJWT, validateRole('user', 'admin'), recibirServicios);
 
 //GET A SERVICE BY ID urlBase/api/v1/servicios/:id
 routerServicios.get('/:id', 
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar id
 	param("id")
@@ -29,6 +35,10 @@ routerServicios.get('/:id',
 
 //POST A SERVICE urlBase/api/v1/servicios
 routerServicios.post('/', 
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar servicio y descripcion.
 	check("servicio")
@@ -52,6 +62,10 @@ routerServicios.post('/',
 
 //PUT A SERVICE BY ID urlBase/api/v1/servicios/:id
 routerServicios.put('/:id', 
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar servicio y descripcion (ambos opcionales: actualización parcial).
 	check("servicio")
@@ -80,7 +94,11 @@ routerServicios.put('/:id',
 
 //DELETE A SERVICE BY ID urlBase/api/v1/servicios/:id
 routerServicios.delete('/:id', 
-	
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
+
 	//middleware para validar id
 	param("id")
 		.isInt({ min: 1, max: 2147483647 })

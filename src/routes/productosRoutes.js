@@ -2,14 +2,20 @@ import express from 'express';
 import { crearProducto, eliminarProductoByID, modificarProductoById, recibirProductoPorId, recibirProductos } from '../controllers/productosControllers.js';
 import { check, param } from 'express-validator';
 import { validateInputs } from '../middlewares/validateInputs.js';
+import { validateJWT } from '../middlewares/validateJWT.js';
+import { validateRole } from '../middlewares/validateRole.js';
 
 const routerProductos = express.Router();
 
 //GET ALL PRODUCTS urlBase/api/v1/productos
-routerProductos.get('/', recibirProductos);
+routerProductos.get('/', validateJWT, validateRole('user', 'admin'), recibirProductos);
 
 //GET A PRODUCT BY ID urlBase/api/v1/productos/:id
 routerProductos.get('/:id',
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar id
 	param("id")
@@ -23,6 +29,10 @@ routerProductos.get('/:id',
 
 //POST A PRODUCT urlBase/api/v1/productos
 routerProductos.post('/',
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar producto y descripcion.
 	check("producto")
@@ -46,6 +56,10 @@ routerProductos.post('/',
 
 //PUT A PRODUCT BY ID urlBase/api/v1/productos/:id
 routerProductos.put('/:id',
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar producto y descripcion (ambos opcionales: actualización parcial).
 	check("producto")
@@ -74,6 +88,10 @@ routerProductos.put('/:id',
 
 //DELETE A PRODUCT BY ID urlBase/api/v1/productos/:id
 routerProductos.delete('/:id',
+
+	//middleware para validar token y rol
+	validateJWT,
+	validateRole('admin'),
 
 	//middleware para validar id
 	param("id")

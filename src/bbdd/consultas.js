@@ -52,7 +52,11 @@ export const authQueries = {
                     
     crearUser: `INSERT INTO users (name, email, password, role)
                 VALUES ($1, $2, $3, $4)
-                RETURNING id, name, email, role`
+                RETURNING id, name, email, role`,
 
-    
+    //Recibir los perfiles de los usuarios.
+    recibirUsers: `SELECT id, name, email, role, created_at
+                   FROM users
+                   ORDER BY id`
 }
+
