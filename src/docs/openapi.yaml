@@ -64,6 +64,9 @@ paths:
       description: |
         Inserta un nuevo servicio. `servicio` es obligatorio; si `descripcion`
         se omite, se guarda como `NULL`.
+
+        Acepta JSON o `multipart/form-data` con una imagen opcional en el campo
+        `imagen` (JPG, PNG o WEBP, máximo 5 MB).
       operationId: crearServicio
       requestBody:
         required: true
@@ -71,6 +74,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ServicioInput'
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ServicioInput'
+                - $ref: '#/components/schemas/ImagenForm'
       responses:
         '201':
           description: Servicio creado.
@@ -78,6 +86,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaServicio'
+        '400':
+          $ref: '#/components/responses/ArchivoInvalido'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -106,7 +116,9 @@ paths:
       summary: Modifica un servicio por ID
       description: |
         Actualiza los campos indicados. Los campos omitidos conservan su valor
-        actual (`COALESCE` en SQL). Responde `201` según la implementación.
+        actual (`COALESCE` en SQL). Si se envía una imagen nueva, se reemplaza
+        la anterior y el asset antiguo se elimina de Cloudinary. Responde `201`
+        según la implementación.
       operationId: actualizarServicio
       requestBody:
         required: true
@@ -114,6 +126,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ServicioUpdate'
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ServicioUpdate'
+                - $ref: '#/components/schemas/ImagenForm'
       responses:
         '201':
           description: Servicio modificado.
@@ -121,6 +138,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaServicio'
+        '400':
+          $ref: '#/components/responses/ArchivoInvalido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -170,6 +189,9 @@ paths:
       description: |
         Inserta un nuevo producto. `producto` es obligatorio; si `descripcion`
         se omite, se guarda `"Sin descripcion."`.
+
+        Acepta JSON o `multipart/form-data` con una imagen opcional en el campo
+        `imagen` (JPG, PNG o WEBP, máximo 5 MB).
       operationId: crearProducto
       requestBody:
         required: true
@@ -177,6 +199,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductoInput'
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductoInput'
+                - $ref: '#/components/schemas/ImagenForm'
       responses:
         '201':
           description: Producto creado.
@@ -184,6 +211,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaProducto'
+        '400':
+          $ref: '#/components/responses/ArchivoInvalido'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -212,7 +241,9 @@ paths:
       summary: Modifica un producto por ID
       description: |
         Actualiza los campos indicados. Los campos omitidos conservan su valor
-        actual (`COALESCE` en SQL). Responde `201` según la implementación.
+        actual (`COALESCE` en SQL). Si se envía una imagen nueva, se reemplaza
+        la anterior y el asset antiguo se elimina de Cloudinary. Responde `201`
+        según la implementación.
       operationId: actualizarProducto
       requestBody:
         required: true
@@ -220,6 +251,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductoUpdate'
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductoUpdate'
+                - $ref: '#/components/schemas/ImagenForm'
       responses:
         '201':
           description: Producto modificado.
@@ -227,6 +263,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaProducto'
+        '400':
+          $ref: '#/components/responses/ArchivoInvalido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -282,6 +320,12 @@ components:
           nullable: true
           description: Descripción del servicio.
           example: Asesoría técnica especializada
+        imagen:
+          type: string
+          format: uri
+          nullable: true
+          description: URL de la imagen del servicio en Cloudinary.
+          example: https://res.cloudinary.com/demo/image/upload/v1/api-node-pg-ia/servicios/ejemplo.jpg
 
     Producto:
       type: object
@@ -302,6 +346,21 @@ components:
           nullable: true
           description: Descripción del producto.
           example: 16 GB de RAM y 512 GB SSD
+        imagen:
+          type: string
+          format: uri
+          nullable: true
+          description: URL de la imagen del producto en Cloudinary.
+          example: https://res.cloudinary.com/demo/image/upload/v1/api-node-pg-ia/productos/ejemplo.jpg
+
+    ImagenForm:
+      type: object
+      description: Parte multipart común para enviar una imagen.
+      properties:
+        imagen:
+          type: string
+          format: binary
+          description: Imagen JPG, PNG o WEBP de hasta 5 MB.
 
     ServicioInput:
       type: object
@@ -452,6 +511,17 @@ components:
           description: Detalle del error (solo en algunos `500`).
 
   responses:
+    ArchivoInvalido:
+      description: |
+        Archivo no válido: formato distinto de JPG/PNG/WEBP, más de 5 MB,
+        más de un archivo o un campo de archivo no permitido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: La imagen no puede superar los 5 MB.
     NoEncontrado:
       description: |
         Recurso no encontrado. Se devuelve en listados vacíos, en búsquedas por

@@ -1,5 +1,7 @@
 //Importamos los models de productos.
 import ProductoModel from "../models/productoModels.js";
+//Importamos los helpers de Cloudinary para subir y eliminar imágenes.
+import { subirImagen, eliminarImagen } from "../helpers/cloudinaryHelpers.js";
 
 //----------------------------- CONTROLLERS PRODUCTOS -----------------------------
 
@@ -90,29 +92,58 @@ export const recibirProductoPorId = async (req, res) => {
 /**
  * Modifica un producto por su identificador.
  * Los campos omitidos en el body conservan su valor actual.
+ * Si se envía una imagen nueva, se sube a Cloudinary y se elimina la anterior.
  * @async
  * @function modificarProductoById
- * @param {Object} req - Body `{ producto?: string, descripcion?: string }`.
+ * @param {Object} req - Body `{ producto?: string, descripcion?: string }` y archivo opcional `imagen`.
  * @param {Object} res
  * @returns {Promise<void>} Responde 201 con el producto actualizado, 404 si no existe o 500 si falla.
  */
 export const modificarProductoById = async (req, res) => {
 
+  const id = req.params.id
+  let imagenSubida = null
+
   try {
-    //llamar a la bbdd
-    //Recoger id
-    const id = req.params.id
     //Recoger producto y descripcion
     const {producto, descripcion} = req.body
 
-    //Almacenar en variable data el resultado de la funcion
-    const data = await ProductoModel.updateAProductById(producto, descripcion, id)
+    //Comprobar que el producto existe antes de subir una imagen nueva.
+    const actual = await ProductoModel.getAProductById(id)
 
-    if(!data) {
+    if(!actual) {
       return res.status(404).json({
         ok:false,
         msg: 'No se encontró ningún producto con ese id.'
       })
+    }
+
+    //Si se envió una imagen nueva, subirla a Cloudinary.
+    if (req.file) {
+      imagenSubida = await subirImagen(req.file.buffer, 'productos')
+    }
+
+    //Almacenar en variable data el resultado de la funcion
+    const data = await ProductoModel.updateAProductById(
+      producto,
+      descripcion,
+      imagenSubida?.url ?? null,
+      imagenSubida?.publicId ?? null,
+      id
+    )
+
+    if(!data) {
+      //El producto pudo eliminarse entre la comprobación y el UPDATE.
+      if (imagenSubida) await eliminarImagen(imagenSubida.publicId)
+      return res.status(404).json({
+        ok:false,
+        msg: 'No se encontró ningún producto con ese id.'
+      })
+    }
+
+    //Si se reemplazó la imagen, borrar la anterior de Cloudinary.
+    if (imagenSubida && actual.imagen_public_id) {
+      await eliminarImagen(actual.imagen_public_id)
     }
 
     res.status(201).json({
@@ -122,6 +153,8 @@ export const modificarProductoById = async (req, res) => {
   });
 
   } catch (error) {
+    //Evitar dejar la imagen recién subida si algo falla después.
+    if (imagenSubida) await eliminarImagen(imagenSubida.publicId)
     console.error(error)
     res.status(500).json({
       ok: false,
@@ -158,6 +191,11 @@ export const eliminarProductoByID = async (req, res) => {
       })
     }
 
+    //Borrar la imagen asociada en Cloudinary (best-effort).
+    if (data.imagen_public_id) {
+      await eliminarImagen(data.imagen_public_id)
+    }
+
     res.status(200/*204*/).json({
       ok: true,
       msg: 'Producto eliminado......'
@@ -175,13 +213,16 @@ export const eliminarProductoByID = async (req, res) => {
 /**
  * Crea un producto nuevo.
  * Si no se envía `descripcion`, se guarda "Sin descripcion.".
+ * Si se envía un archivo en el campo `imagen`, se sube a Cloudinary.
  * @async
  * @function crearProducto
- * @param {Object} req - Body `{ producto: string, descripcion?: string }`.
+ * @param {Object} req - Body `{ producto: string, descripcion?: string }` y archivo opcional `imagen`.
  * @param {Object} res
  * @returns {Promise<void>} Responde 201 con el producto creado o 500 si falla la inserción.
  */
 export const crearProducto = async (req, res) => {
+
+  let imagenSubida = null
 
   try {
     //llamar a la bbdd
@@ -190,8 +231,18 @@ export const crearProducto = async (req, res) => {
     //Si al crear no ponemos descripcion
     const descripcionFinal = descripcion ?? "Sin descripcion."
 
+    //Si se envió una imagen, subirla a Cloudinary antes de guardar el producto.
+    if (req.file) {
+      imagenSubida = await subirImagen(req.file.buffer, 'productos')
+    }
+
     //Almacenamos en variable data el resultado de la funcion.
-    const data = await ProductoModel.createAProduct(producto, descripcionFinal) 
+    const data = await ProductoModel.createAProduct(
+      producto,
+      descripcionFinal,
+      imagenSubida?.url ?? null,
+      imagenSubida?.publicId ?? null
+    )
 
     res.status(201).json({
       ok: true,
@@ -199,6 +250,8 @@ export const crearProducto = async (req, res) => {
       data
   });
   } catch (error) {
+      //Si la subida se completó pero la inserción falló, no dejar la imagen huérfana.
+      if (imagenSubida) await eliminarImagen(imagenSubida.publicId)
       console.error(error)
      res.status(500).json({
         ok: false,

@@ -61,14 +61,16 @@ const ServicioModel = {
      * @function createAService
      * @param {string} servicio - Nombre del servicio.
      * @param {string|null} [descripcion] - Descripción opcional.
+     * @param {string|null} [imagen] - URL de la imagen en Cloudinary.
+     * @param {string|null} [imagenPublicId] - `public_id` del asset en Cloudinary.
      * @returns {Promise<object>} La fila insertada.
      * @throws {Error} Si la inserción falla.
      */
-    async createAService(servicio, descripcion) {
+    async createAService(servicio, descripcion, imagen = null, imagenPublicId = null) {
         try {
             //Obtener el texto SQL de la query
             const query = serviciosQueries.crearServicio
-            const values= [servicio, descripcion]
+            const values= [servicio, descripcion, imagen, imagenPublicId]
             
             //Ejecuta la consulta en PostgreSQL.
             const result = await pool.query(query, values)
@@ -88,16 +90,18 @@ const ServicioModel = {
      * @function updateAServiceById
      * @param {string|null} servicio - Nuevo nombre del servicio.
      * @param {string|null} descripcion - Nueva descripción.
+     * @param {string|null} imagen - Nueva URL de imagen (null conserva la actual).
+     * @param {string|null} imagenPublicId - Nuevo `public_id` (null conserva el actual).
      * @param {number|string} id - Identificador del servicio a modificar.
      * @returns {Promise<object|undefined>} El servicio actualizado o `undefined` si no existe.
      * @throws {Error} Si la actualización falla.
      */
-    async updateAServiceById(servicio, descripcion, id) {
+    async updateAServiceById(servicio, descripcion, imagen, imagenPublicId, id) {
         try {
             //Recoger el texto SQL de la query
             const query = serviciosQueries.modificarServicioById
             //Ejecutar la query en Postgres
-            const result = await pool.query(query, [servicio, descripcion, id])
+            const result = await pool.query(query, [servicio, descripcion, imagen, imagenPublicId, id])
 
             return result.rows[0]
 

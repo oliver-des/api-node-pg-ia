@@ -42,7 +42,7 @@ export const createUser = async (req, res) => {
 
         const cookieOptions = {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'produccion',
+            secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
             maxAge: 1 * 60 * 60 * 1000 // 1 hora en milisegundos (el token también expira en 1 hora.)
         }

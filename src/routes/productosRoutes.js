@@ -4,6 +4,7 @@ import { check, param } from 'express-validator';
 import { validateInputs } from '../middlewares/validateInputs.js';
 import { validateJWT } from '../middlewares/validateJWT.js';
 import { validateRole } from '../middlewares/validateRole.js';
+import { uploadImagen } from '../middlewares/upload.js';
 
 const routerProductos = express.Router();
 
@@ -34,6 +35,10 @@ routerProductos.post('/',
 	validateJWT,
 	validateRole('admin'),
 
+	//middleware para subir la imagen opcional (campo "imagen").
+	//Debe ir antes de las validaciones para que multer parsee el multipart.
+	uploadImagen,
+
 	//middleware para validar producto y descripcion.
 	check("producto")
 		.notEmpty().withMessage("El nombre del producto es obligatorio.")
@@ -60,6 +65,9 @@ routerProductos.put('/:id',
 	//middleware para validar token y rol
 	validateJWT,
 	validateRole('admin'),
+
+	//middleware para subir la imagen opcional (campo "imagen").
+	uploadImagen,
 
 	//middleware para validar producto y descripcion (ambos opcionales: actualización parcial).
 	check("producto")

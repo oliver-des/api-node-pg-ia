@@ -9,6 +9,7 @@ API REST con **Express 5** y **PostgreSQL** para la gestión de **servicios** y 
 - PostgreSQL (`pg`)
 - `helmet` + `cors`
 - `dotenv`
+- Subida de imágenes: **multer** (memoria) + **Cloudinary**
 - Documentación: **Swagger UI** + `yaml` (OpenAPI 3.0.3) y **JSDoc** (HTML)
 
 ## Requisitos
@@ -35,7 +36,17 @@ DATABASE='api-node-pg'
 PASSWORD='cambiar_password'
 BDPORT=5432
 CORS_ORIGINS=http://localhost:5173
+
+# Cloudinary (subida de imágenes)
+CLOUDINARY_CLOUD_NAME=tu_cloud_name
+CLOUDINARY_API_KEY=tu_api_key
+CLOUDINARY_API_SECRET=tu_api_secret
+CLOUDINARY_FOLDER=api-node-pg-ia
 ```
+
+Las imágenes se suben a Cloudinary dentro de `CLOUDINARY_FOLDER/productos` y
+`CLOUDINARY_FOLDER/servicios`. Si faltan las credenciales `CLOUDINARY_*`, el
+servidor falla al arrancar con un mensaje indicando cuáles faltan.
 
 ## Ejecución
 
@@ -61,6 +72,37 @@ Prefijo: `/api/v1`. Todos los recursos exponen el mismo CRUD.
 | PUT | `/api/v1/productos/:id` | Modifica un producto |
 | DELETE | `/api/v1/productos/:id` | Elimina un producto |
 
+## Subida de imágenes
+
+`POST` y `PUT` de `productos` y `servicios` aceptan:
+
+- `application/json` (comportamiento anterior, sin imagen).
+- `multipart/form-data` con un archivo opcional en el campo **`imagen`**.
+
+Restricciones:
+
+- Formatos: **JPG, PNG o WEBP**.
+- Tamaño máximo: **5 MB**.
+- Un único archivo por petición.
+
+La URL pública se guarda en la columna `imagen` y el identificador del asset en
+`imagen_public_id`. Al reemplazar la imagen en un `PUT` o eliminar el registro,
+el asset anterior se borra de Cloudinary (best-effort).
+
+Ejemplo con `curl`:
+
+```bash
+curl -X POST http://localhost:3001/api/v1/productos \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "producto=Portátil" \
+  -F "descripcion=16 GB de RAM" \
+  -F "imagen=@C:/ruta/portatil.jpg"
+```
+
+> **Base de datos:** antes de usar la subida de imágenes ejecuta
+> `src/database/migrations/001_add_imagen.sql` para añadir las columnas
+> `imagen` e `imagen_public_id` a `productos` y `servicios`.
+
 ## Documentación
 
 ### Swagger UI
@@ -84,15 +126,19 @@ pnpm docs:lint    # valida el contrato OpenAPI con Redocly
 
 ```
 src/
-├── app.js                  # arranque, middlewares, rutas y documentación
-├── config/pg-connect.js    # Pool de PostgreSQL
-├── bbdd/consultas.js       # SQL organizado por recurso
+├── app.js                       # arranque, middlewares, rutas y documentación
+├── config/pg-connect.js         # Pool de PostgreSQL
+├── config/cloudinary.js         # configuración del SDK de Cloudinary
+├── bbdd/consultas.js            # SQL organizado por recurso
+├── database/migrations/         # cambios de esquema (imágenes)
 ├── docs/
-│   ├── openapi.yaml        # contrato OpenAPI 3.0.3 (fuente de Swagger UI)
-│   └── swagger.js          # carga el YAML y expone spec + opciones de la UI
-├── routes/                 # definición de rutas
-├── controllers/            # manejo de req/res y códigos HTTP
-└── models/                 # acceso a datos
+│   ├── openapi.yaml             # contrato OpenAPI 3.0.3 (fuente de Swagger UI)
+│   └── swagger.js               # carga el YAML y expone spec + opciones de la UI
+├── helpers/cloudinaryHelpers.js # subir/eliminar imágenes en Cloudinary
+├── middlewares/upload.js        # multer (memoria) + normalización multipart
+├── routes/                      # definición de rutas
+├── controllers/                 # manejo de req/res y códigos HTTP
+└── models/                      # acceso a datos
 ```
 
 ## Añadir o cambiar un endpoint

@@ -61,14 +61,16 @@ const ProductoModel = {
      * @function createAProduct
      * @param {string} producto - Nombre del producto.
      * @param {string|null} [descripcion] - Descripción opcional.
+     * @param {string|null} [imagen] - URL de la imagen en Cloudinary.
+     * @param {string|null} [imagenPublicId] - `public_id` del asset en Cloudinary.
      * @returns {Promise<object>} La fila insertada.
      * @throws {Error} Si la inserción falla.
      */
-    async createAProduct(producto, descripcion) {
+    async createAProduct(producto, descripcion, imagen = null, imagenPublicId = null) {
         try {
             //Obtener el texto SQL de la query
             const query = productosQueries.crearProducto
-            const values = [producto, descripcion]
+            const values = [producto, descripcion, imagen, imagenPublicId]
 
             //Ejecuta la consulta en PostgreSQL.
             const result = await pool.query(query, values)
@@ -88,16 +90,18 @@ const ProductoModel = {
      * @function updateAProductById
      * @param {string|null} producto - Nuevo nombre del producto.
      * @param {string|null} descripcion - Nueva descripción.
+     * @param {string|null} imagen - Nueva URL de imagen (null conserva la actual).
+     * @param {string|null} imagenPublicId - Nuevo `public_id` (null conserva el actual).
      * @param {number|string} id - Identificador del producto a modificar.
      * @returns {Promise<object|undefined>} El producto actualizado o `undefined` si no existe.
      * @throws {Error} Si la actualización falla.
      */
-    async updateAProductById(producto, descripcion, id) {
+    async updateAProductById(producto, descripcion, imagen, imagenPublicId, id) {
         try {
             //Recoger el texto SQL de la query
             const query = productosQueries.modificarProductoById
             //Ejecutar la query en Postgres
-            const result = await pool.query(query, [producto, descripcion, id])
+            const result = await pool.query(query, [producto, descripcion, imagen, imagenPublicId, id])
 
             return result.rows[0]
 
