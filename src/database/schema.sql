@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.servicios (
     imagen text COLLATE pg_catalog."default",
     imagen_public_id text COLLATE pg_catalog."default",
     CONSTRAINT servicios_pkey PRIMARY KEY (id)
-)
+);
 
 
 CREATE TABLE IF NOT EXISTS public.productos (
@@ -25,4 +25,4 @@ CREATE TABLE IF NOT EXISTS public.productos (
     imagen_public_id text COLLATE pg_catalog."default",
     imagen text COLLATE pg_catalog."default",
     CONSTRAINT productos_pkey PRIMARY KEY (id)
-)
+);
