@@ -16,7 +16,8 @@ API REST con **Express 5** y **PostgreSQL** para la gestión de **servicios** y 
 
 - Node.js 20 o superior
 - pnpm 12 (el proyecto usa `pnpm@12.21.0`)
-- Una base de datos PostgreSQL con las tablas `servicios` y `productos`
+- Una base de datos PostgreSQL con las tablas `users`, `servicios` y `productos`
+  (ver `src/database/schema.sql`)
 
 ## Instalación
 
@@ -30,12 +31,25 @@ Copia `.env.template` a `.env` y ajusta los valores:
 
 ```env
 PORT=3001
-USER='postgres'
-HOST='127.0.0.1'
-DATABASE='api-node-pg'
-PASSWORD='cambiar_password'
-BDPORT=5432
-CORS_ORIGINS=http://localhost:5173
+
+# Base de datos (prefijo DB_ obligatorio)
+DB_USER='postgres'
+DB_HOST='127.0.0.1'
+DB_NAME='api-node-pg'
+DB_PASSWORD='cambiar_password'
+DB_PORT=5432
+DB_SSL=false
+
+# CORS (orígenes exactos, separados por comas; sin '*')
+CORS_ORIGINS=http://localhost:5173,http://localhost:3001
+# Opcional: regex para previews desplegados (Vercel/Netlify)
+CORS_ORIGIN_REGEX=
+
+# Firma de los JWT (usa un valor largo y aleatorio)
+SECRET_KEY='cambiar_secret_key'
+
+# development | production
+NODE_ENV=development
 
 # Cloudinary (subida de imágenes)
 CLOUDINARY_CLOUD_NAME=tu_cloud_name
@@ -43,6 +57,9 @@ CLOUDINARY_API_KEY=tu_api_key
 CLOUDINARY_API_SECRET=tu_api_secret
 CLOUDINARY_FOLDER=api-node-pg-ia
 ```
+
+> El prefijo `DB_` es intencionado: en Linux (por ejemplo Render) ya existen
+> `USER`, `HOST` y `PASSWORD` en el entorno y `dotenv` no las sobrescribe.
 
 Las imágenes se suben a Cloudinary dentro de `CLOUDINARY_FOLDER/productos` y
 `CLOUDINARY_FOLDER/servicios`. Si faltan las credenciales `CLOUDINARY_*`, el
@@ -57,20 +74,42 @@ pnpm start  # modo normal
 
 ## Endpoints
 
-Prefijo: `/api/v1`. Todos los recursos exponen el mismo CRUD.
+Prefijo: `/api/v1`. `servicios` y `productos` exponen el mismo CRUD.
 
-| Método | Ruta | Descripción |
-| --- | --- | --- |
-| GET | `/api/v1/servicios` | Lista todos los servicios |
-| GET | `/api/v1/servicios/:id` | Obtiene un servicio por ID |
-| POST | `/api/v1/servicios` | Crea un servicio |
-| PUT | `/api/v1/servicios/:id` | Modifica un servicio |
-| DELETE | `/api/v1/servicios/:id` | Elimina un servicio |
-| GET | `/api/v1/productos` | Lista todos los productos |
-| GET | `/api/v1/productos/:id` | Obtiene un producto por ID |
-| POST | `/api/v1/productos` | Crea un producto |
-| PUT | `/api/v1/productos/:id` | Modifica un producto |
-| DELETE | `/api/v1/productos/:id` | Elimina un producto |
+Roles: `user` puede listar; `admin` puede además consultar por ID, crear,
+modificar, eliminar y listar usuarios. La autenticación acepta dos vías: la
+cabecera `Authorization: Bearer <token>` o la cookie `token` (`httpOnly`,
+1 hora) que establecen el login y el registro. Si el front consume la API
+desde otro origen debe enviar `credentials: 'include'`.
+
+| Método | Ruta | Rol | Descripción |
+| --- | --- | --- | --- |
+| POST | `/api/v1/auth/registro` | público | Registra un usuario y devuelve token |
+| POST | `/api/v1/auth/login` | público | Inicia sesión y devuelve token |
+| GET | `/api/v1/auth/renew` | autenticado | Renueva el token |
+| GET | `/api/v1/auth/users` | admin | Lista los usuarios registrados |
+| GET | `/api/v1/servicios` | user, admin | Lista todos los servicios |
+| GET | `/api/v1/servicios/:id` | admin | Obtiene un servicio por ID |
+| POST | `/api/v1/servicios` | admin | Crea un servicio |
+| PUT | `/api/v1/servicios/:id` | admin | Modifica un servicio |
+| DELETE | `/api/v1/servicios/:id` | admin | Elimina un servicio |
+| GET | `/api/v1/productos` | user, admin | Lista todos los productos |
+| GET | `/api/v1/productos/:id` | admin | Obtiene un producto por ID |
+| POST | `/api/v1/productos` | admin | Crea un producto |
+| PUT | `/api/v1/productos/:id` | admin | Modifica un producto |
+| DELETE | `/api/v1/productos/:id` | admin | Elimina un producto |
+
+Ejemplo de login y uso del token:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:3001/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"123456"}' \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+
+curl http://localhost:3001/api/v1/servicios \
+  -H "Authorization: Bearer $TOKEN"
+```
 
 ## Subida de imágenes
 

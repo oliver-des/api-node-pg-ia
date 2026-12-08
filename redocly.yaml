@@ -4,6 +4,6 @@ extends:
   - recommended
 
 rules:
-  # La API no tiene capa de validación de entrada: no devuelve 4xx en POST/PUT/DELETE,
-  # así que documentar un 400 sería describir un comportamiento que no existe.
-  operation-4xx-response: off
+  # La API valida la entrada (express-validator, multer, ids) y devuelve 4xx,
+  # así que se exige documentar al menos una respuesta 4xx por operación.
+  operation-4xx-response: error

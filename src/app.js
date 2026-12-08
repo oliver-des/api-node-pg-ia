@@ -1,6 +1,7 @@
 import express from "express"
 import helmet from "helmet"
 import cors from "cors"
+import cookieParser from "cookie-parser" 
 import 'dotenv/config'
 
 import swaggerUi from 'swagger-ui-express'
@@ -80,6 +81,9 @@ app.use(cors({
 // Middlewares integrados en Express (equivalentes a body-parser)
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Rellena req.cookies con las cookies de la petición.
+app.use(cookieParser()); 
 
 
 

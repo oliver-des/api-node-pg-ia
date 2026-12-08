@@ -1,6 +1,6 @@
 node_modules/
+# Secretos locales: nunca se versionan. La plantilla (.env.template) sí.
 .env
-.env.template
 
 # Documentación HTML generada por JSDoc (pnpm docs:build)
 /docs/

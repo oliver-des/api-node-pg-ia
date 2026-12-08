@@ -4,15 +4,16 @@ export const validateJWT = (req, res, next) => {
 
     const authHeader = req.header('authorization')
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    // El token puede venir en la cabecera (Postman/curl) o en la cookie httpOnly que el navegador envía sola. La cabecera tiene prioridad.
+    const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.split(" ")[1] : req.cookies?.token
+
+    if (!token) {
         return res.status(401).json({
             ok: false,
             msg: 'Token no proporcionado'
         })
     }
-
-    const token = authHeader.split(" ")[1]
-    //console.log(token)
 
     try {
         // verify lanza excepción si la firma no es válida o ha caducado.
@@ -34,6 +35,6 @@ export const validateJWT = (req, res, next) => {
             msg: 'Token no valido.'
         })
 
-     }
-
     }
+
+}

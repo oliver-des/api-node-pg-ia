@@ -8,43 +8,155 @@ info:
     url: https://opensource.org/license/isc-license-txt
   description: |
     API REST construida con **Express 5** y **PostgreSQL** para la gestión de
-    **servicios** y **productos**.
+    **servicios** y **productos**, con autenticación **JWT** y control de roles.
 
     ## Convenciones
     - Todas las rutas cuelgan de `/api/v1`.
     - Los identificadores (`id`) son enteros.
     - Las respuestas de éxito usan el sobre `{ ok, msg, data }`.
-    - Las respuestas de error usan `{ ok: false, msg, error? }`.
-    - La API no implementa autenticación. El acceso está limitado por CORS
-      mediante la variable de entorno `CORS_ORIGINS`.
+    - Las respuestas de error usan `{ ok: false, msg? | errors? }`.
+    - La autenticación acepta la cabecera `Authorization: Bearer <token>` o la
+      cookie `token` (`httpOnly`, 1 hora) que establecen el login y el registro.
+
+    ## Roles
+    - `user`: puede listar servicios y productos.
+    - `admin`: puede además consultar por ID, crear, modificar, eliminar y
+      listar los usuarios registrados.
 
     ## Notas de comportamiento
     - Los listados devuelven `404` cuando la colección está vacía.
     - `POST` y `PUT` responden `201 Created`.
     - `DELETE` responde `200` si el registro existía y `404` si el `id` no existe.
-    - No hay validación de entrada: un body inválido puede acabar en un `500`
-      devuelto por PostgreSQL.
+    - En un `PUT`, los campos omitidos conservan su valor actual.
+    - `POST` y `PUT` de `servicios` y `productos` aceptan JSON o
+      `multipart/form-data` con una imagen opcional en el campo `imagen`.
 
 servers:
   - url: /api/v1
     description: Servidor actual (URL relativa al host que sirve la API)
 
-# La API no implementa autenticación; se declara explícitamente sin esquemas.
-security: []
+# Por defecto toda operación exige autenticación: cabecera Bearer o cookie
+# httpOnly. Solo registro y login declaran `security: []` de forma explícita.
+security:
+  - bearerAuth: []
+  - cookieAuth: []
 
 tags:
+  - name: Auth
+    description: Registro, login, renovación de token y perfiles de usuario.
   - name: Servicios
     description: Operaciones CRUD sobre la tabla `servicios`.
   - name: Productos
     description: Operaciones CRUD sobre la tabla `productos`.
 
 paths:
+  /auth/registro:
+    post:
+      tags:
+        - Auth
+      summary: Registra un usuario
+      description: |
+        Crea un usuario con rol `user`, hashea la contraseña y devuelve un token.
+        El email debe ser único; si ya existe responde `400`.
+      operationId: registrarUsuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioInput'
+      responses:
+        '201':
+          description: Usuario registrado. También establece la cookie `token`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAuth'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Inicia sesión
+      description: |
+        Valida email y contraseña. Devuelve el token y establece la cookie
+        `token`. El mensaje de error es idéntico si falla el email o la
+        contraseña (no revela cuál es incorrecto).
+      operationId: iniciarSesion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Sesión iniciada. También establece la cookie `token`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAuth'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /auth/renew:
+    get:
+      tags:
+        - Auth
+      summary: Renueva el token
+      description: Firma un token nuevo con `{ id, role }` del token actual.
+      operationId: renovarToken
+      responses:
+        '200':
+          description: Token renovado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaRenew'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /auth/users:
+    get:
+      tags:
+        - Auth
+      summary: Lista los usuarios registrados
+      description: Solo accesible para el rol `admin`. Nunca devuelve el hash.
+      operationId: listarUsuarios
+      responses:
+        '200':
+          description: Lista de usuarios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaUsuarios'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
   /servicios:
     get:
       tags:
         - Servicios
       summary: Lista todos los servicios
-      description: Devuelve todos los registros de la tabla `servicios`.
+      description: |
+        Devuelve todos los registros de la tabla `servicios`. Disponible para
+        los roles `user` y `admin`.
       operationId: listarServicios
       responses:
         '200':
@@ -53,6 +165,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaServicios'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -87,7 +203,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/RespuestaServicio'
         '400':
-          $ref: '#/components/responses/ArchivoInvalido'
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -98,6 +218,7 @@ paths:
       tags:
         - Servicios
       summary: Obtiene un servicio por ID
+      description: Solo accesible para el rol `admin`.
       operationId: obtenerServicio
       responses:
         '200':
@@ -106,6 +227,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaServicio'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -139,7 +266,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/RespuestaServicio'
         '400':
-          $ref: '#/components/responses/ArchivoInvalido'
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -150,7 +281,8 @@ paths:
       summary: Elimina un servicio por ID
       description: |
         Elimina el servicio indicado. Devuelve `200` si el registro existía y
-        `404` si el `id` no existe.
+        `404` si el `id` no existe. La imagen asociada se borra de Cloudinary
+        (best-effort).
       operationId: eliminarServicio
       responses:
         '200':
@@ -159,6 +291,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaMensaje'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -169,7 +307,9 @@ paths:
       tags:
         - Productos
       summary: Lista todos los productos
-      description: Devuelve todos los registros de la tabla `productos`.
+      description: |
+        Devuelve todos los registros de la tabla `productos`. Disponible para
+        los roles `user` y `admin`.
       operationId: listarProductos
       responses:
         '200':
@@ -178,6 +318,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaProductos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -212,7 +356,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/RespuestaProducto'
         '400':
-          $ref: '#/components/responses/ArchivoInvalido'
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
@@ -223,6 +371,7 @@ paths:
       tags:
         - Productos
       summary: Obtiene un producto por ID
+      description: Solo accesible para el rol `admin`.
       operationId: obtenerProducto
       responses:
         '200':
@@ -231,6 +380,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaProducto'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -264,7 +419,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/RespuestaProducto'
         '400':
-          $ref: '#/components/responses/ArchivoInvalido'
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
@@ -275,7 +434,8 @@ paths:
       summary: Elimina un producto por ID
       description: |
         Elimina el producto indicado. Devuelve `200` si el registro existía y
-        `404` si el `id` no existe.
+        `404` si el `id` no existe. La imagen asociada se borra de Cloudinary
+        (best-effort).
       operationId: eliminarProducto
       responses:
         '200':
@@ -284,12 +444,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaMensaje'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token devuelto por `/auth/login`, `/auth/registro` o `/auth/renew`.
+        Se envía como `Authorization: Bearer <token>`.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: |
+        Cookie `httpOnly` que establecen `/auth/login`, `/auth/registro` y
+        `/auth/renew` (1 hora). El navegador la envía automáticamente; el front
+        debe usar `credentials: 'include'` si consume la API desde otro origen.
+
   parameters:
     IdPath:
       name: id
@@ -299,6 +482,7 @@ components:
       schema:
         type: integer
         minimum: 1
+        maximum: 2147483647
 
   schemas:
     Servicio:
@@ -326,6 +510,11 @@ components:
           nullable: true
           description: URL de la imagen del servicio en Cloudinary.
           example: https://res.cloudinary.com/demo/image/upload/v1/api-node-pg-ia/servicios/ejemplo.jpg
+        imagen_public_id:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Identificador del asset en Cloudinary (uso interno).
 
     Producto:
       type: object
@@ -352,6 +541,44 @@ components:
           nullable: true
           description: URL de la imagen del producto en Cloudinary.
           example: https://res.cloudinary.com/demo/image/upload/v1/api-node-pg-ia/productos/ejemplo.jpg
+        imagen_public_id:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Identificador del asset en Cloudinary (uso interno).
+
+    Usuario:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - role
+      properties:
+        id:
+          type: integer
+          description: Identificador del usuario.
+          example: 1
+        name:
+          type: string
+          description: Nombre del usuario.
+          example: Oliver
+        email:
+          type: string
+          format: email
+          description: Email del usuario.
+          example: oliver@example.com
+        role:
+          type: string
+          enum: [user, admin]
+          description: Rol asignado.
+          example: user
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+          description: Fecha de registro (solo en `/auth/users`).
 
     ImagenForm:
       type: object
@@ -369,10 +596,12 @@ components:
       properties:
         servicio:
           type: string
+          maxLength: 100
           description: Nombre del servicio (obligatorio).
           example: Consultoría
         descripcion:
           type: string
+          maxLength: 100
           description: Descripción opcional del servicio.
           example: Asesoría técnica especializada
 
@@ -382,9 +611,11 @@ components:
       properties:
         servicio:
           type: string
+          maxLength: 100
           example: Consultoría avanzada
         descripcion:
           type: string
+          maxLength: 100
           example: Asesoría técnica y auditoría
 
     ProductoInput:
@@ -394,10 +625,12 @@ components:
       properties:
         producto:
           type: string
+          maxLength: 100
           description: Nombre del producto (obligatorio).
           example: Portátil
         descripcion:
           type: string
+          maxLength: 100
           description: |
             Descripción opcional. Si se omite, se guarda `"Sin descripcion."`.
           example: 16 GB de RAM y 512 GB SSD
@@ -408,10 +641,51 @@ components:
       properties:
         producto:
           type: string
+          maxLength: 100
           example: Portátil Pro
         descripcion:
           type: string
+          maxLength: 100
           example: 32 GB de RAM y 1 TB SSD
+
+    UsuarioInput:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          description: Nombre del usuario (no puede estar vacío).
+          example: Oliver
+        email:
+          type: string
+          format: email
+          example: oliver@example.com
+        password:
+          type: string
+          format: password
+          minLength: 6
+          maxLength: 10
+          description: Contraseña de 6 a 10 caracteres.
+          example: '123456'
+
+    LoginInput:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: oliver@example.com
+        password:
+          type: string
+          format: password
+          description: Contraseña (no puede estar vacía).
+          example: '123456'
 
     RespuestaServicios:
       type: object
@@ -494,6 +768,72 @@ components:
           type: string
           example: Servicio eliminado......
 
+    RespuestaAuth:
+      type: object
+      required:
+        - ok
+        - msg
+        - token
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Sesión iniciada correctamente
+        data:
+          $ref: '#/components/schemas/Usuario'
+        token:
+          type: string
+          description: JWT de acceso (también queda en la cookie `token`).
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    RespuestaRenew:
+      type: object
+      required:
+        - ok
+        - msg
+        - user
+        - token
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Token renovado correctamente
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            role:
+              type: string
+              enum: [user, admin]
+              example: admin
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    RespuestaUsuarios:
+      type: object
+      required:
+        - ok
+        - count
+        - data
+      properties:
+        ok:
+          type: boolean
+          example: true
+        count:
+          type: integer
+          example: 2
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+
     ErrorRespuesta:
       type: object
       required:
@@ -510,18 +850,86 @@ components:
           type: string
           description: Detalle del error (solo en algunos `500`).
 
+    ErrorValidacion:
+      type: object
+      required:
+        - ok
+        - errors
+      properties:
+        ok:
+          type: boolean
+          example: false
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                example: field
+              value:
+                description: Valor recibido (cualquier tipo).
+              msg:
+                type: string
+                example: El email no es valido
+              path:
+                type: string
+                example: email
+              location:
+                type: string
+                example: body
+
   responses:
-    ArchivoInvalido:
+    SolicitudInvalida:
       description: |
-        Archivo no válido: formato distinto de JPG/PNG/WEBP, más de 5 MB,
-        más de un archivo o un campo de archivo no permitido.
+        Petición inválida. Puede ser un error de validación de campos
+        (`{ ok: false, errors }`), un archivo no válido (formato distinto de
+        JPG/PNG/WEBP, más de 5 MB o más de un archivo), un `id` no entero, o en
+        `/auth/registro` un email ya registrado (`{ ok: false, msg }`).
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ErrorValidacion'
+              - $ref: '#/components/schemas/ErrorRespuesta'
+          examples:
+            validacion:
+              value:
+                ok: false
+                errors:
+                  - type: field
+                    value: correo
+                    msg: El email no es valido
+                    path: email
+                    location: body
+            archivo:
+              value:
+                ok: false
+                msg: La imagen no puede superar los 5 MB.
+            emailDuplicado:
+              value:
+                ok: false
+                msg: El usuario ya existe.
+    NoAutorizado:
+      description: |
+        Falta el token (`Token no proporcionado`), es inválido o ha caducado
+        (`Token no valido.`), o las credenciales de login son incorrectas.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorRespuesta'
           example:
             ok: false
-            msg: La imagen no puede superar los 5 MB.
+            msg: Token no proporcionado
+    Prohibido:
+      description: El rol del usuario no tiene permiso para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: No tienes permisos.
     NoEncontrado:
       description: |
         Recurso no encontrado. Se devuelve en listados vacíos, en búsquedas por
